@@ -14,31 +14,3 @@ CREATE TABLE dbo.CUSTOMER_MANAGEMENT (
     DATE_REGISTERED DATE
 );
 GO
-
-INSERT INTO dbo.CUSTOMER_MANAGEMENT (
-    CUSTOMER_ID,
-    ACCOUNT_NUMBER,
-    FIRSTNAME,
-    LASTNAME,
-    PHONENUMBER,
-    ADDRESS,
-    METER_NUMBER,
-    CUSTOMER_TYPE,
-    ACCOUNT_STATUS,
-    DATE_REGISTERED
-)
-VALUES (
-    1,
-    'ACC-0001',
-    'Juan',
-    'Dela Cruz',
-    '09123456789',
-    'Sample Address',
-    'MTR-0001',
-    'Residential',
-    'Active',
-    GETDATE()
-);
-GO
-
-select * from CUSTOMER_MANAGEMENT;

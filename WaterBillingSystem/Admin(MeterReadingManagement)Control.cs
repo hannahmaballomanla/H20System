@@ -87,7 +87,7 @@ namespace WaterBillingSystem
         }
         private int GetNextBillId(SqlConnection con)
         {
-            string query = "SELECT ISNULL(MAX(BILL_ID), 0) + 1 FROM dbo.BILLING";
+            string query = "SELECT ISNULL(MAX(BILL_ID), 0) + 1 FROM dbo.BILLING_MANAGEMENT";
 
             using (SqlCommand cmd = new SqlCommand(query, con))
             {
@@ -189,7 +189,7 @@ namespace WaterBillingSystem
                 int customerId = GetCustomerId(con, ACCOUNT_NUMBER.Text.Trim());
 
                 string insertBillQuery = @"
-                INSERT INTO dbo.BILLING
+                INSERT INTO dbo.BILLING_MANAGEMENT
                 (
                     BILL_ID,
                     CUSTOMER_ID,

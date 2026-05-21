@@ -15,6 +15,7 @@ namespace WaterBillingSystem
     {
         string connectionString = @"Server=HANS\SQLEXPRESS;Database=H2O_BILLING_SYSTEM;Trusted_Connection=True;TrustServerCertificate=True;";
         private decimal penaltyAmount = 0;
+        private int selectedBillId = 0;
 
         public Admin_BillingManagement_Control()
         {
@@ -34,32 +35,7 @@ namespace WaterBillingSystem
         {
 
         }
-        private void LoadConsumer()
-        {
-            using (SqlConnection con = new SqlConnection(connectionString))
-            {
-                string query = @"
-                SELECT 
-                    BILL_ID,
-                    CUSTOMER_ID,
-                    ACCOUNT_NUMBER,
-                    BILLING_MONTH,
-                    CONSUMPTION,
-                    RATE_PER_CUBIC_METER,    
-                    TOTAL_AMOUNT, 
-                    PENALTY_AMOUNT,
-                    DUE_DATE,
-                    BILL_STATUS,
-                    DATE_GENERATED
-                FROM dbo.BILLING";
-
-                SqlDataAdapter da = new SqlDataAdapter(query, con);
-                DataTable dt = new DataTable();
-                da.Fill(dt);
-                CUSTOMERS.DataSource = dt;
-            }
-        }
-
+   
         private void LoadBilling()
         {
             using (SqlConnection con = new SqlConnection(connectionString))
@@ -81,7 +57,7 @@ namespace WaterBillingSystem
                         B.DUE_DATE,
                         B.BILL_STATUS,
                         B.DATE_GENERATED
-                    FROM dbo.BILLING B
+                    FROM dbo.BILLING_MANAGEMENT B
                     INNER JOIN dbo.CUSTOMER_MANAGEMENT C
                     ON B.CUSTOMER_ID = C.CUSTOMER_ID";
 
@@ -98,8 +74,10 @@ namespace WaterBillingSystem
 
             DataGridViewRow row = CUSTOMERS.Rows[e.RowIndex];
 
-            string billId = row.Cells["BILL_ID"].Value.ToString();
-            BILLINGID.Text = $"BI{billId}0000";
+            selectedBillId = Convert.ToInt32(row.Cells["BILL_ID"].Value);
+
+            BILLINGID.Text = "BI" + selectedBillId.ToString("D5");
+
             BILLINGMONTH.Text = row.Cells["BILLING_MONTH"].Value.ToString();
             ACCOUNT_STATUS.Text = row.Cells["ACCOUNT_STATUS"].Value.ToString();
             CUSTOMER_TYPE.Text = row.Cells["CUSTOMER_TYPE"].Value.ToString();
@@ -215,7 +193,7 @@ namespace WaterBillingSystem
 
         private void GENERATE_Click(object sender, EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(BILLINGID.Text))
+            if (selectedBillId == 0)
             {
                 MessageBox.Show("Please select a billing record first.", "No Bill Selected", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
@@ -231,7 +209,7 @@ namespace WaterBillingSystem
                 con.Open();
 
                 string query = @"
-                    UPDATE dbo.BILLING
+                    UPDATE dbo.BILLING_MANAGEMENT
                     SET
                         BILLING_MONTH = @BillingMonth,
                         RATE_PER_CUBIC_METER = @Rate,
@@ -249,7 +227,7 @@ namespace WaterBillingSystem
                     cmd.Parameters.AddWithValue("@Penalty", penaltyAmount);
                     cmd.Parameters.AddWithValue("@BillStatus", "Generated");
                     cmd.Parameters.AddWithValue("@DateGenerated", DateTime.Now);
-                    cmd.Parameters.AddWithValue("@BillId", BILLINGID.Text);
+                    cmd.Parameters.AddWithValue("@BillId", selectedBillId);
 
                     cmd.ExecuteNonQuery();
                 }
@@ -276,7 +254,7 @@ namespace WaterBillingSystem
 
                 using (SqlCommand checkCmd = new SqlCommand(checkQuery, con))
                 {
-                    checkCmd.Parameters.AddWithValue("@BillId", BILLINGID.Text);
+                    checkCmd.Parameters.AddWithValue("@BillId", selectedBillId);
 
                     int count = Convert.ToInt32(checkCmd.ExecuteScalar());
 
@@ -288,7 +266,7 @@ namespace WaterBillingSystem
                 }
 
                 string query = @"
-                INSERT INTO dbo.CASHIERBILLING
+                INSERT INTO dbo.CASHIER_BILLING_MANAGEMENT
                 (
                     BILL_ID,
                     CUSTOMER_ID,
@@ -314,12 +292,12 @@ namespace WaterBillingSystem
                     DUE_DATE,
                     'Pending Payment',
                     DATE_GENERATED
-                FROM dbo.BILLING
+                FROM dbo.BILLING_MANAGEMENT
                 WHERE BILL_ID = @BillId";
 
                 using (SqlCommand cmd = new SqlCommand(query, con))
                 {
-                    cmd.Parameters.AddWithValue("@BillId", BILLINGID.Text);
+                    cmd.Parameters.AddWithValue("@BillId", selectedBillId);
                     cmd.ExecuteNonQuery();
                 }
 
@@ -327,7 +305,7 @@ namespace WaterBillingSystem
 
                 using (SqlCommand cmd = new SqlCommand(updateStatus, con))
                 {
-                    cmd.Parameters.AddWithValue("@BillId", BILLINGID.Text);
+                    cmd.Parameters.AddWithValue("@BillId", selectedBillId);
                     cmd.ExecuteNonQuery();
                 }
             }
@@ -352,7 +330,7 @@ namespace WaterBillingSystem
 
                 using (SqlCommand cmd = new SqlCommand(query, con))
                 {
-                    cmd.Parameters.AddWithValue("@BillId", BILLINGID.Text);
+                    cmd.Parameters.AddWithValue("@BillId", selectedBillId);
                     cmd.ExecuteNonQuery();
                 }
             }

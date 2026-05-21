@@ -16,28 +16,3 @@ CREATE TABLE USER_MANAGEMENT (
     PASSWORD VARCHAR(20)
 );
 GO
-
-INSERT INTO USER_MANAGEMENT (
-    USER_ID,
-    FIRSTNAME,
-    LASTNAME,
-    PHONENUMBER,
-    EMAILADDRESS,
-    ROLE,
-    ADMINREFERRAL,
-    USERNAME,
-    PASSWORD
-)
-VALUES (
-    0,
-    'Default',
-    'Admin',
-    NULL,
-    NULL,
-    'Admin',
-    NULL,
-    'ADMIN',
-    'ADMIN'
-);
-
-SELECT * FROM dbo.USER_MANAGEMENT;

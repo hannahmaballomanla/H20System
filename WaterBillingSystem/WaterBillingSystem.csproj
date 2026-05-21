@@ -66,6 +66,12 @@
     <Compile Include="Admin%28MeterReadingManagement%29Control.Designer.cs">
       <DependentUpon>Admin%28MeterReadingManagement%29Control.cs</DependentUpon>
     </Compile>
+    <Compile Include="Admin%28Payment_Management%29Control.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Admin%28Payment_Management%29Control.Designer.cs">
+      <DependentUpon>Admin%28Payment_Management%29Control.cs</DependentUpon>
+    </Compile>
     <Compile Include="Admin%28Rates%29Control.cs">
       <SubType>UserControl</SubType>
     </Compile>
@@ -112,6 +118,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Admin%28MeterReadingManagement%29Control.resx">
       <DependentUpon>Admin%28MeterReadingManagement%29Control.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Admin%28Payment_Management%29Control.resx">
+      <DependentUpon>Admin%28Payment_Management%29Control.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Admin%28Rates%29Control.resx">
       <DependentUpon>Admin%28Rates%29Control.cs</DependentUpon>

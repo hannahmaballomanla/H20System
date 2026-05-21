@@ -83,6 +83,7 @@ namespace WaterBillingSystem
         private void PaymentManagement_Click(object sender, EventArgs e)
         {
             SetActiveButton(PaymentManagement);
+            LoadControl(new Admin_Payment_Management_Control());
         }
 
         private void Reports_Click(object sender, EventArgs e)
