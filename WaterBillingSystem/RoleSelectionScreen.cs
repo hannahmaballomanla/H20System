@@ -35,8 +35,7 @@ namespace WaterBillingSystem
                 return;
             }
 
-            string connectionString = @"Server=HANS\SQLEXPRESS;Database=H2O_BILLING_SYSTEM;Trusted_Connection=True;TrustServerCertificate=True;";
-
+            string connectionString = @"Server=DHANYELZACERASP\SQLEXPRESS;Database=H2O_BILLING_SYSTEM;Trusted_Connection=True;TrustServerCertificate=True;";
             try
             {
                 using (SqlConnection connection = new SqlConnection(connectionString))
@@ -44,9 +43,9 @@ namespace WaterBillingSystem
                     connection.Open();
 
                     string query = @"
-                    SELECT ROLE 
-                    FROM dbo.USER_MANAGEMENT 
-                    WHERE USERNAME COLLATE Latin1_General_CS_AS = @Username 
+                    SELECT USER_ROLE, ACCOUNT_STATUS
+                    FROM dbo.USER_ACCOUNTS
+                    WHERE USERNAME COLLATE Latin1_General_CS_AS = @Username
                     AND PASSWORD COLLATE Latin1_General_CS_AS = @Password";
 
                     using (SqlCommand command = new SqlCommand(query, connection))
@@ -54,26 +53,34 @@ namespace WaterBillingSystem
                         command.Parameters.AddWithValue("@Username", username);
                         command.Parameters.AddWithValue("@Password", password);
 
-                        object result = command.ExecuteScalar();
-
-                        if (result == null)
+                        using (SqlDataReader reader = command.ExecuteReader())
                         {
-                            MessageBox.Show("Invalid username or password.", "Login Failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                            return;
-                        }
+                            if (!reader.Read())
+                            {
+                                MessageBox.Show("Invalid username or password.", "Login Failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                                return;
+                            }
 
-                        string role = result.ToString();
+                            string role = reader["USER_ROLE"].ToString();
+                            string status = reader["ACCOUNT_STATUS"].ToString();
 
-                        if (role == "Admin")
-                        {
-                            MessageBox.Show("Welcome to H2O Billing System!", "Login Successful", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                            AdminDashboard adminDashboard = new AdminDashboard();
-                            adminDashboard.Show();
-                            this.Hide();
-                        }
-                        else
-                        {
-                            MessageBox.Show(role + " dashboard is not created yet.");
+                            if (status != "Approved")
+                            {
+                                MessageBox.Show("Your account is still pending admin approval.", "Login Failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                                return;
+                            }
+
+                            if (role == "Admin")
+                            {
+                                MessageBox.Show("Welcome to H2O Billing System!", "Login Successful", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                                AdminDashboard adminDashboard = new AdminDashboard();
+                                adminDashboard.Show();
+                                this.Hide();
+                            }
+                            else
+                            {
+                                MessageBox.Show(role + " dashboard is not created yet.");
+                            }
                         }
                     }
                 }

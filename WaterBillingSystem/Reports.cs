@@ -7,7 +7,7 @@ namespace WaterBillingSystem
 {
     public partial class Reports : UserControl
     {
-        string connectionString = @"Server=HANS\SQLEXPRESS;Database=H2O_BILLING_SYSTEM;Trusted_Connection=True;TrustServerCertificate=True;Connection Timeout=30;";
+        string connectionString = @"Server=DHANYELZACERASP\SQLEXPRESS;Database=H2O_BILLING_SYSTEM;Trusted_Connection=True;TrustServerCertificate=True;";
 
         public Reports()
         {

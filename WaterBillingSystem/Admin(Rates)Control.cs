@@ -6,8 +6,7 @@ namespace WaterBillingSystem
 {
     public partial class Admin_Rates_Control : UserControl
     {
-        string connectionString = @"Server=HANS\SQLEXPRESS;Database=H2O_BILLING_SYSTEM;Trusted_Connection=True;TrustServerCertificate=True;Connection Timeout=30;";
-
+        string connectionString = @"Server=DHANYELZACERASP\SQLEXPRESS;Database=H2O_BILLING_SYSTEM;Trusted_Connection=True;TrustServerCertificate=True;";
         public Admin_Rates_Control()
         {
             InitializeComponent();

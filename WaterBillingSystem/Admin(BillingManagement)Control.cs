@@ -7,7 +7,7 @@ namespace WaterBillingSystem
 {
     public partial class Admin_BillingManagement_Control : UserControl
     {
-        string connectionString = @"Server=HANS\SQLEXPRESS;Database=H2O_BILLING_SYSTEM;Trusted_Connection=True;TrustServerCertificate=True;";
+        string connectionString = @"Server=DHANYELZACERASP\SQLEXPRESS;Database=H2O_BILLING_SYSTEM;Trusted_Connection=True;TrustServerCertificate=True;";
         private decimal penaltyAmount = 0;
         private int selectedBillId = 0;
 

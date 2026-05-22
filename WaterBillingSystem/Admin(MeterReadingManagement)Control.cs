@@ -16,17 +16,18 @@ namespace WaterBillingSystem
 {
     public partial class Admin_MeterReadingManagement_Control : UserControl
     {
-        string connectionString = @"Server=HANS\SQLEXPRESS;Database=H2O_BILLING_SYSTEM;Trusted_Connection=True;TrustServerCertificate=True;";
-        public Admin_MeterReadingManagement_Control()
+        string connectionString = @"Server=DHANYELZACERASP\SQLEXPRESS;Database=H2O_BILLING_SYSTEM;Trusted_Connection=True;TrustServerCertificate=True;";
+        
+        
+        private void LoadConsumer()
         {
             InitializeComponent();
             SetupInputLimits();
             LoadConsumer();
             CUSTOMERS.CellClick += CUSTOMERS_CellClick;
-        }
-        private void LoadConsumer()
-        {
             using (SqlConnection con = new SqlConnection(connectionString))
+
+
             {
                 string query = @"
                 SELECT 
