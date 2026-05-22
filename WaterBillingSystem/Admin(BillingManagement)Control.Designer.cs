@@ -304,9 +304,9 @@
             this.label9.Font = new System.Drawing.Font("Segoe UI Variable Small", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.label9.Location = new System.Drawing.Point(223, 53);
             this.label9.Name = "label9";
-            this.label9.Size = new System.Drawing.Size(83, 20);
+            this.label9.Size = new System.Drawing.Size(130, 20);
             this.label9.TabIndex = 194;
-            this.label9.Text = "BILLING ID:";
+            this.label9.Text = "BILLING NUMBER:";
             // 
             // label8
             // 

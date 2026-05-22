@@ -1,19 +1,13 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
 using System.Data;
 using System.Data.SqlClient;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace WaterBillingSystem
 {
     public partial class Admin_BillingManagement_Control : UserControl
     {
-        string connectionString = @"Server=DHANYELZACERASP\SQLEXPRESS;Database=H2O_BILLING_SYSTEM;Trusted_Connection=True;TrustServerCertificate=True;";
+        string connectionString = @"Server=HANS\SQLEXPRESS;Database=H2O_BILLING_SYSTEM;Trusted_Connection=True;TrustServerCertificate=True;";
         private decimal penaltyAmount = 0;
         private int selectedBillId = 0;
 
@@ -26,16 +20,11 @@ namespace WaterBillingSystem
             CUSTOMERS.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             CUSTOMERS.MultiSelect = false;
             CUSTOMERS.ReadOnly = true;
-            CUSTOMERS.CellClick += CUSTOMERS_CellClick;
+            CUSTOMERS.SelectionChanged += CUSTOMERS_SelectionChanged;
 
             LoadBilling();
         }
 
-        private void CUSTOMERS_CellContentClick(object sender, DataGridViewCellEventArgs e)
-        {
-
-        }
-   
         private void LoadBilling()
         {
             using (SqlConnection con = new SqlConnection(connectionString))
@@ -43,6 +32,7 @@ namespace WaterBillingSystem
                 string query = @"
                     SELECT 
                         B.BILL_ID,
+                        'BI' + RIGHT('00000' + CAST(B.BILL_ID AS VARCHAR(10)), 5) AS BILL_NUMBER,
                         B.CUSTOMER_ID,
                         B.ACCOUNT_NUMBER,
                         C.FIRSTNAME,
@@ -68,15 +58,19 @@ namespace WaterBillingSystem
             }
         }
 
-        private void CUSTOMERS_CellClick(object sender, DataGridViewCellEventArgs e)
+        private void CUSTOMERS_SelectionChanged(object sender, EventArgs e)
         {
-            if (e.RowIndex < 0) return;
+            if (CUSTOMERS.CurrentRow == null)
+                return;
 
-            DataGridViewRow row = CUSTOMERS.Rows[e.RowIndex];
+            DataGridViewRow row = CUSTOMERS.CurrentRow;
+
+            if (row.Cells["BILL_ID"].Value == null)
+                return;
 
             selectedBillId = Convert.ToInt32(row.Cells["BILL_ID"].Value);
 
-            BILLINGID.Text = "BI" + selectedBillId.ToString("D5");
+            BILLINGID.Text = row.Cells["BILL_NUMBER"].Value.ToString();
 
             BILLINGMONTH.Text = row.Cells["BILLING_MONTH"].Value.ToString();
             ACCOUNT_STATUS.Text = row.Cells["ACCOUNT_STATUS"].Value.ToString();
@@ -94,9 +88,9 @@ namespace WaterBillingSystem
                 con.Open();
 
                 string query = @"
-            SELECT MINIMUM_PER_CUBIC_METER, PER_ADDITIONAL, PENALTY_AMOUNT
-            FROM dbo.MODIFICATIONS
-            WHERE CUSTOMER_TYPE = @CustomerType";
+                    SELECT MINIMUM_PER_CUBIC_METER, PER_ADDITIONAL, PENALTY_AMOUNT
+                    FROM dbo.MODIFICATIONS
+                    WHERE CUSTOMER_TYPE = @CustomerType";
 
                 using (SqlCommand cmd = new SqlCommand(query, con))
                 {
@@ -141,56 +135,6 @@ namespace WaterBillingSystem
             TOTAL_DUE.Text = totalDue.ToString("0.00");
         }
 
-        private void panel2_Paint(object sender, PaintEventArgs e)
-        {
-
-        }
-
-        private void BILLINGMONTH_SelectedIndexChanged(object sender, EventArgs e)
-        {
-
-        }
-
-        private void AUTOGENERATEBILLINGID_Click(object sender, EventArgs e)
-        {
-
-        }
-
-        private void BILLINGID_TextChanged(object sender, EventArgs e)
-        {
-
-        }
-
-        private void ACCOUNT_STATUS_TextChanged(object sender, EventArgs e)
-        {
-
-        }
-
-        private void CUSTOMER_TYPE_TextChanged(object sender, EventArgs e)
-        {
-
-        }
-
-        private void RATE_PER_CUBIC_METER_TextChanged(object sender, EventArgs e)
-        {
-            ComputeTotalDue();
-        }
-
-        private void PER_ADDITIONAL_TextChanged(object sender, EventArgs e)
-        {
-            ComputeTotalDue();
-        }
-
-        private void CONSUMPTION_TextChanged(object sender, EventArgs e)
-        {
-            ComputeTotalDue();
-        }
-
-        private void TOTAL_DUE_TextChanged(object sender, EventArgs e)
-        {
-
-        }
-
         private void GENERATE_Click(object sender, EventArgs e)
         {
             if (selectedBillId == 0)
@@ -199,10 +143,15 @@ namespace WaterBillingSystem
                 return;
             }
 
-            decimal consumption = Convert.ToDecimal(CONSUMPTION.Text);
-            decimal rate = Convert.ToDecimal(RATE_PER_CUBIC_METER.Text);
-            decimal additional = Convert.ToDecimal(PER_ADDITIONAL.Text);
-            decimal totalDue = Convert.ToDecimal(TOTAL_DUE.Text);
+            decimal rate;
+            decimal totalDue;
+
+            if (!decimal.TryParse(RATE_PER_CUBIC_METER.Text, out rate) ||
+                !decimal.TryParse(TOTAL_DUE.Text, out totalDue))
+            {
+                MessageBox.Show("Invalid billing amount.", "Invalid Input", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
 
             using (SqlConnection con = new SqlConnection(connectionString))
             {
@@ -235,16 +184,17 @@ namespace WaterBillingSystem
 
             MessageBox.Show("Bill generated successfully.", "Generated", MessageBoxButtons.OK, MessageBoxIcon.Information);
             LoadBilling();
-
         }
 
         private void SENDTOCASHIER_Click(object sender, EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(BILLINGID.Text))
+            if (selectedBillId == 0)
             {
                 MessageBox.Show("Please select a bill first.", "No Bill Selected", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
+
+            string billNumber = "BI" + selectedBillId.ToString("D5");
 
             using (SqlConnection con = new SqlConnection(connectionString))
             {
@@ -266,42 +216,48 @@ namespace WaterBillingSystem
                 }
 
                 string query = @"
-                INSERT INTO dbo.CASHIER_BILLING_MANAGEMENT
-                (
-                    BILL_ID,
-                    CUSTOMER_ID,
-                    ACCOUNT_NUMBER,
-                    BILLING_MONTH,
-                    CONSUMPTION,
-                    RATE_PER_CUBIC_METER,
-                    TOTAL_AMOUNT,
-                    PENALTY_AMOUNT,
-                    DUE_DATE,
-                    BILL_STATUS,
-                    DATE_GENERATED
-                )
-                SELECT
-                    BILL_ID,
-                    CUSTOMER_ID,
-                    ACCOUNT_NUMBER,
-                    BILLING_MONTH,
-                    CONSUMPTION,
-                    RATE_PER_CUBIC_METER,
-                    TOTAL_AMOUNT,
-                    PENALTY_AMOUNT,
-                    DUE_DATE,
-                    'Pending Payment',
-                    DATE_GENERATED
-                FROM dbo.BILLING_MANAGEMENT
-                WHERE BILL_ID = @BillId";
+                    INSERT INTO dbo.CASHIER_BILLING_MANAGEMENT
+                    (
+                        BILL_ID,
+                        BILL_NUMBER,
+                        CUSTOMER_ID,
+                        ACCOUNT_NUMBER,
+                        BILLING_MONTH,
+                        CONSUMPTION,
+                        RATE_PER_CUBIC_METER,
+                        TOTAL_AMOUNT,
+                        PENALTY_AMOUNT,
+                        DUE_DATE,
+                        BILL_STATUS,
+                        DATE_GENERATED
+                    )
+                    SELECT
+                        BILL_ID,
+                        @BillNumber,
+                        CUSTOMER_ID,
+                        ACCOUNT_NUMBER,
+                        BILLING_MONTH,
+                        CONSUMPTION,
+                        RATE_PER_CUBIC_METER,
+                        TOTAL_AMOUNT,
+                        PENALTY_AMOUNT,
+                        DUE_DATE,
+                        'Pending Payment',
+                        DATE_GENERATED
+                    FROM dbo.BILLING_MANAGEMENT
+                    WHERE BILL_ID = @BillId";
 
                 using (SqlCommand cmd = new SqlCommand(query, con))
                 {
+                    cmd.Parameters.AddWithValue("@BillNumber", billNumber);
                     cmd.Parameters.AddWithValue("@BillId", selectedBillId);
                     cmd.ExecuteNonQuery();
                 }
 
-                string updateStatus = "UPDATE dbo.BILLING_MANAGEMENT SET BILL_STATUS = 'Sent to Cashier' WHERE BILL_ID = @BillId";
+                string updateStatus = @"
+                    UPDATE dbo.BILLING_MANAGEMENT 
+                    SET BILL_STATUS = 'Sent to Cashier' 
+                    WHERE BILL_ID = @BillId";
 
                 using (SqlCommand cmd = new SqlCommand(updateStatus, con))
                 {
@@ -316,9 +272,21 @@ namespace WaterBillingSystem
 
         private void CANCEL_Click(object sender, EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(BILLINGID.Text))
+            if (selectedBillId == 0)
             {
                 MessageBox.Show("Please select a bill first.", "No Bill Selected", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            DialogResult confirm = MessageBox.Show(
+                "Are you sure you want to cancel and delete this bill?",
+                "Confirm Cancel",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question
+            );
+
+            if (confirm == DialogResult.No)
+            {
                 return;
             }
 
@@ -326,18 +294,95 @@ namespace WaterBillingSystem
             {
                 con.Open();
 
-                string query = "UPDATE dbo.BILLING SET BILL_STATUS = 'Cancelled' WHERE BILL_ID = @BillId";
+                string deleteCashierQuery = "DELETE FROM dbo.CASHIER_BILLING_MANAGEMENT WHERE BILL_ID = @BillId";
 
-                using (SqlCommand cmd = new SqlCommand(query, con))
+                using (SqlCommand cmd = new SqlCommand(deleteCashierQuery, con))
+                {
+                    cmd.Parameters.AddWithValue("@BillId", selectedBillId);
+                    cmd.ExecuteNonQuery();
+                }
+
+                string deleteBillingQuery = "DELETE FROM dbo.BILLING_MANAGEMENT WHERE BILL_ID = @BillId";
+
+                using (SqlCommand cmd = new SqlCommand(deleteBillingQuery, con))
                 {
                     cmd.Parameters.AddWithValue("@BillId", selectedBillId);
                     cmd.ExecuteNonQuery();
                 }
             }
 
-            MessageBox.Show("Bill cancelled.", "Cancelled", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show("Bill cancelled and deleted successfully.", "Deleted", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            ClearFields();
             LoadBilling();
+        }
+
+        private void ClearFields()
+        {
+            selectedBillId = 0;
+
+            BILLINGID.Clear();
+            BILLINGMONTH.SelectedIndex = -1;
+            ACCOUNT_STATUS.Clear();
+            CUSTOMER_TYPE.Clear();
+            RATE_PER_CUBIC_METER.Clear();
+            PER_ADDITIONAL.Clear();
+            CONSUMPTION.Clear();
+            TOTAL_DUE.Clear();
+        }
+
+        private void RATE_PER_CUBIC_METER_TextChanged(object sender, EventArgs e)
+        {
+            ComputeTotalDue();
+        }
+
+        private void PER_ADDITIONAL_TextChanged(object sender, EventArgs e)
+        {
+            ComputeTotalDue();
+        }
+
+        private void CONSUMPTION_TextChanged(object sender, EventArgs e)
+        {
+            ComputeTotalDue();
+        }
+
+        private void CUSTOMERS_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        {
+
+        }
+
+        private void panel2_Paint(object sender, PaintEventArgs e)
+        {
+
+        }
+
+        private void BILLINGMONTH_SelectedIndexChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void AUTOGENERATEBILLINGID_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void BILLINGID_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void ACCOUNT_STATUS_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void CUSTOMER_TYPE_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void TOTAL_DUE_TextChanged(object sender, EventArgs e)
+        {
 
         }
     }
-}   
+}

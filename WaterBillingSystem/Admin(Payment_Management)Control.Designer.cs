@@ -36,17 +36,11 @@
             this.panel3 = new System.Windows.Forms.Panel();
             this.CUSTOMER_TYPE = new System.Windows.Forms.Label();
             this.label24 = new System.Windows.Forms.Label();
-            this.PENALTY_AMOUNT = new System.Windows.Forms.Label();
             this.label23 = new System.Windows.Forms.Label();
-            this.CONSUMPTION = new System.Windows.Forms.Label();
             this.label21 = new System.Windows.Forms.Label();
             this.label20 = new System.Windows.Forms.Label();
             this.label19 = new System.Windows.Forms.Label();
             this.label18 = new System.Windows.Forms.Label();
-            this.RATE = new System.Windows.Forms.Label();
-            this.PER_ADDITIONAL = new System.Windows.Forms.Label();
-            this.AMOUNT_DUE = new System.Windows.Forms.Label();
-            this.TOTAL = new System.Windows.Forms.Label();
             this.CURRENT_READING = new System.Windows.Forms.Label();
             this.LAST_READING = new System.Windows.Forms.Label();
             this.label10 = new System.Windows.Forms.Label();
@@ -60,6 +54,12 @@
             this.ACCOUNT_NAME = new System.Windows.Forms.Label();
             this.PAY = new System.Windows.Forms.Button();
             this.CUSTOMERS = new System.Windows.Forms.DataGridView();
+            this.CONSUMPTION = new System.Windows.Forms.TextBox();
+            this.RATEPERMINIMUM = new System.Windows.Forms.TextBox();
+            this.RATEPERADDITIONAL = new System.Windows.Forms.TextBox();
+            this.AMOUNTDUE = new System.Windows.Forms.TextBox();
+            this.PENALTYAMOUNT = new System.Windows.Forms.TextBox();
+            this.TOTAL = new System.Windows.Forms.TextBox();
             this.panel1.SuspendLayout();
             this.panel2.SuspendLayout();
             this.panel3.SuspendLayout();
@@ -120,19 +120,19 @@
             // panel3
             // 
             this.panel3.BackColor = System.Drawing.Color.LightGray;
+            this.panel3.Controls.Add(this.TOTAL);
+            this.panel3.Controls.Add(this.PENALTYAMOUNT);
+            this.panel3.Controls.Add(this.AMOUNTDUE);
+            this.panel3.Controls.Add(this.RATEPERADDITIONAL);
+            this.panel3.Controls.Add(this.RATEPERMINIMUM);
+            this.panel3.Controls.Add(this.CONSUMPTION);
             this.panel3.Controls.Add(this.CUSTOMER_TYPE);
             this.panel3.Controls.Add(this.label24);
-            this.panel3.Controls.Add(this.PENALTY_AMOUNT);
             this.panel3.Controls.Add(this.label23);
-            this.panel3.Controls.Add(this.CONSUMPTION);
             this.panel3.Controls.Add(this.label21);
             this.panel3.Controls.Add(this.label20);
             this.panel3.Controls.Add(this.label19);
             this.panel3.Controls.Add(this.label18);
-            this.panel3.Controls.Add(this.RATE);
-            this.panel3.Controls.Add(this.PER_ADDITIONAL);
-            this.panel3.Controls.Add(this.AMOUNT_DUE);
-            this.panel3.Controls.Add(this.TOTAL);
             this.panel3.Controls.Add(this.CURRENT_READING);
             this.panel3.Controls.Add(this.LAST_READING);
             this.panel3.Controls.Add(this.label10);
@@ -172,18 +172,6 @@
             this.label24.Text = "PENALTY AMOUNT";
             this.label24.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
-            // PENALTY_AMOUNT
-            // 
-            this.PENALTY_AMOUNT.AutoSize = true;
-            this.PENALTY_AMOUNT.Font = new System.Drawing.Font("Segoe UI Variable Display", 9F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.PENALTY_AMOUNT.Location = new System.Drawing.Point(291, 330);
-            this.PENALTY_AMOUNT.Name = "PENALTY_AMOUNT";
-            this.PENALTY_AMOUNT.Size = new System.Drawing.Size(40, 20);
-            this.PENALTY_AMOUNT.TabIndex = 235;
-            this.PENALTY_AMOUNT.Text = "0.00";
-            this.PENALTY_AMOUNT.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.PENALTY_AMOUNT.Click += new System.EventHandler(this.PENALTY_AMOUNT_Click);
-            // 
             // label23
             // 
             this.label23.AutoSize = true;
@@ -194,18 +182,6 @@
             this.label23.TabIndex = 234;
             this.label23.Text = "CONSUMPTION";
             this.label23.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            // 
-            // CONSUMPTION
-            // 
-            this.CONSUMPTION.AutoSize = true;
-            this.CONSUMPTION.Font = new System.Drawing.Font("Segoe UI Variable Display", 9F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.CONSUMPTION.Location = new System.Drawing.Point(291, 229);
-            this.CONSUMPTION.Name = "CONSUMPTION";
-            this.CONSUMPTION.Size = new System.Drawing.Size(40, 20);
-            this.CONSUMPTION.TabIndex = 233;
-            this.CONSUMPTION.Text = "0.00";
-            this.CONSUMPTION.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.CONSUMPTION.Click += new System.EventHandler(this.CONSUMPTION_Click);
             // 
             // label21
             // 
@@ -250,54 +226,6 @@
             this.label18.TabIndex = 229;
             this.label18.Text = "TOTAL";
             this.label18.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            // 
-            // RATE
-            // 
-            this.RATE.AutoSize = true;
-            this.RATE.Font = new System.Drawing.Font("Segoe UI Variable Display", 9F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.RATE.Location = new System.Drawing.Point(291, 249);
-            this.RATE.Name = "RATE";
-            this.RATE.Size = new System.Drawing.Size(40, 20);
-            this.RATE.TabIndex = 228;
-            this.RATE.Text = "0.00";
-            this.RATE.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.RATE.Click += new System.EventHandler(this.RATE_Click);
-            // 
-            // PER_ADDITIONAL
-            // 
-            this.PER_ADDITIONAL.AutoSize = true;
-            this.PER_ADDITIONAL.Font = new System.Drawing.Font("Segoe UI Variable Display", 9F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.PER_ADDITIONAL.Location = new System.Drawing.Point(291, 269);
-            this.PER_ADDITIONAL.Name = "PER_ADDITIONAL";
-            this.PER_ADDITIONAL.Size = new System.Drawing.Size(40, 20);
-            this.PER_ADDITIONAL.TabIndex = 227;
-            this.PER_ADDITIONAL.Text = "0.00";
-            this.PER_ADDITIONAL.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.PER_ADDITIONAL.Click += new System.EventHandler(this.PER_ADDITIONAL_Click);
-            // 
-            // AMOUNT_DUE
-            // 
-            this.AMOUNT_DUE.AutoSize = true;
-            this.AMOUNT_DUE.Font = new System.Drawing.Font("Segoe UI Variable Display", 9F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.AMOUNT_DUE.Location = new System.Drawing.Point(291, 310);
-            this.AMOUNT_DUE.Name = "AMOUNT_DUE";
-            this.AMOUNT_DUE.Size = new System.Drawing.Size(40, 20);
-            this.AMOUNT_DUE.TabIndex = 226;
-            this.AMOUNT_DUE.Text = "0.00";
-            this.AMOUNT_DUE.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.AMOUNT_DUE.Click += new System.EventHandler(this.AMOUNT_DUE_Click);
-            // 
-            // TOTAL
-            // 
-            this.TOTAL.AutoSize = true;
-            this.TOTAL.Font = new System.Drawing.Font("Segoe UI Variable Display", 9F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.TOTAL.Location = new System.Drawing.Point(291, 370);
-            this.TOTAL.Name = "TOTAL";
-            this.TOTAL.Size = new System.Drawing.Size(40, 20);
-            this.TOTAL.TabIndex = 225;
-            this.TOTAL.Text = "0.00";
-            this.TOTAL.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.TOTAL.Click += new System.EventHandler(this.TOTAL_Click);
             // 
             // CURRENT_READING
             // 
@@ -446,6 +374,72 @@
             this.CUSTOMERS.TabIndex = 11;
             this.CUSTOMERS.CellContentClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.CUSTOMERS_CellContentClick);
             // 
+            // CONSUMPTION
+            // 
+            this.CONSUMPTION.BackColor = System.Drawing.Color.LightGray;
+            this.CONSUMPTION.Location = new System.Drawing.Point(195, 227);
+            this.CONSUMPTION.Name = "CONSUMPTION";
+            this.CONSUMPTION.ReadOnly = true;
+            this.CONSUMPTION.Size = new System.Drawing.Size(136, 22);
+            this.CONSUMPTION.TabIndex = 238;
+            this.CONSUMPTION.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
+            this.CONSUMPTION.TextChanged += new System.EventHandler(this.CONSUMPTION_TextChanged);
+            // 
+            // RATEPERMINIMUM
+            // 
+            this.RATEPERMINIMUM.BackColor = System.Drawing.Color.LightGray;
+            this.RATEPERMINIMUM.Location = new System.Drawing.Point(195, 247);
+            this.RATEPERMINIMUM.Name = "RATEPERMINIMUM";
+            this.RATEPERMINIMUM.ReadOnly = true;
+            this.RATEPERMINIMUM.Size = new System.Drawing.Size(136, 22);
+            this.RATEPERMINIMUM.TabIndex = 239;
+            this.RATEPERMINIMUM.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
+            this.RATEPERMINIMUM.TextChanged += new System.EventHandler(this.RATEPERMINIMUM_TextChanged);
+            // 
+            // RATEPERADDITIONAL
+            // 
+            this.RATEPERADDITIONAL.BackColor = System.Drawing.Color.LightGray;
+            this.RATEPERADDITIONAL.Location = new System.Drawing.Point(195, 267);
+            this.RATEPERADDITIONAL.Name = "RATEPERADDITIONAL";
+            this.RATEPERADDITIONAL.ReadOnly = true;
+            this.RATEPERADDITIONAL.Size = new System.Drawing.Size(136, 22);
+            this.RATEPERADDITIONAL.TabIndex = 240;
+            this.RATEPERADDITIONAL.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
+            this.RATEPERADDITIONAL.TextChanged += new System.EventHandler(this.RATEPERADDITIONAL_TextChanged);
+            // 
+            // AMOUNTDUE
+            // 
+            this.AMOUNTDUE.BackColor = System.Drawing.Color.LightGray;
+            this.AMOUNTDUE.Location = new System.Drawing.Point(195, 308);
+            this.AMOUNTDUE.Name = "AMOUNTDUE";
+            this.AMOUNTDUE.ReadOnly = true;
+            this.AMOUNTDUE.Size = new System.Drawing.Size(136, 22);
+            this.AMOUNTDUE.TabIndex = 241;
+            this.AMOUNTDUE.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
+            this.AMOUNTDUE.TextChanged += new System.EventHandler(this.AMOUNTDUE_TextChanged);
+            // 
+            // PENALTYAMOUNT
+            // 
+            this.PENALTYAMOUNT.BackColor = System.Drawing.Color.LightGray;
+            this.PENALTYAMOUNT.Location = new System.Drawing.Point(195, 328);
+            this.PENALTYAMOUNT.Name = "PENALTYAMOUNT";
+            this.PENALTYAMOUNT.ReadOnly = true;
+            this.PENALTYAMOUNT.Size = new System.Drawing.Size(136, 22);
+            this.PENALTYAMOUNT.TabIndex = 242;
+            this.PENALTYAMOUNT.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
+            this.PENALTYAMOUNT.TextChanged += new System.EventHandler(this.PENALTYAMOUNT_TextChanged);
+            // 
+            // TOTAL
+            // 
+            this.TOTAL.BackColor = System.Drawing.Color.LightGray;
+            this.TOTAL.Location = new System.Drawing.Point(195, 370);
+            this.TOTAL.Name = "TOTAL";
+            this.TOTAL.ReadOnly = true;
+            this.TOTAL.Size = new System.Drawing.Size(136, 22);
+            this.TOTAL.TabIndex = 243;
+            this.TOTAL.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
+            this.TOTAL.TextChanged += new System.EventHandler(this.TOTAL_TextChanged);
+            // 
             // Admin_Payment_Management_Control
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 16F);
@@ -485,19 +479,19 @@
         private System.Windows.Forms.Label label9;
         private System.Windows.Forms.Label BILL_NUMBER;
         private System.Windows.Forms.Label label6;
-        private System.Windows.Forms.Label TOTAL;
         private System.Windows.Forms.Label label23;
-        private System.Windows.Forms.Label CONSUMPTION;
         private System.Windows.Forms.Label label21;
         private System.Windows.Forms.Label label20;
         private System.Windows.Forms.Label label19;
         private System.Windows.Forms.Label label18;
-        private System.Windows.Forms.Label RATE;
-        private System.Windows.Forms.Label PER_ADDITIONAL;
-        private System.Windows.Forms.Label AMOUNT_DUE;
         private System.Windows.Forms.Label label24;
-        private System.Windows.Forms.Label PENALTY_AMOUNT;
         private System.Windows.Forms.DataGridView CUSTOMERS;
         private System.Windows.Forms.Label CUSTOMER_TYPE;
+        private System.Windows.Forms.TextBox TOTAL;
+        private System.Windows.Forms.TextBox PENALTYAMOUNT;
+        private System.Windows.Forms.TextBox AMOUNTDUE;
+        private System.Windows.Forms.TextBox RATEPERADDITIONAL;
+        private System.Windows.Forms.TextBox RATEPERMINIMUM;
+        private System.Windows.Forms.TextBox CONSUMPTION;
     }
 }
