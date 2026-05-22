@@ -13,7 +13,7 @@ namespace WaterBillingSystem
 {
     public partial class Admin_BillingManagement_Control : UserControl
     {
-        string connectionString = @"Server=HANS\SQLEXPRESS;Database=H2O_BILLING_SYSTEM;Trusted_Connection=True;TrustServerCertificate=True;";
+        string connectionString = @"Server=DHANYELZACERASP\SQLEXPRESS;Database=H2O_BILLING_SYSTEM;Trusted_Connection=True;TrustServerCertificate=True;";
         private decimal penaltyAmount = 0;
         private int selectedBillId = 0;
 
@@ -250,7 +250,7 @@ namespace WaterBillingSystem
             {
                 con.Open();
 
-                string checkQuery = "SELECT COUNT(*) FROM dbo.CASHIERBILLING WHERE BILL_ID = @BillId";
+                string checkQuery = "SELECT COUNT(*) FROM dbo.CASHIER_BILLING_MANAGEMENT WHERE BILL_ID = @BillId";
 
                 using (SqlCommand checkCmd = new SqlCommand(checkQuery, con))
                 {
@@ -301,7 +301,7 @@ namespace WaterBillingSystem
                     cmd.ExecuteNonQuery();
                 }
 
-                string updateStatus = "UPDATE dbo.BILLING SET BILL_STATUS = 'Sent to Cashier' WHERE BILL_ID = @BillId";
+                string updateStatus = "UPDATE dbo.BILLING_MANAGEMENT SET BILL_STATUS = 'Sent to Cashier' WHERE BILL_ID = @BillId";
 
                 using (SqlCommand cmd = new SqlCommand(updateStatus, con))
                 {
