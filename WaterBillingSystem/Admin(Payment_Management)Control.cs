@@ -144,5 +144,30 @@ namespace WaterBillingSystem
         private void AMOUNTDUE_TextChanged(object sender, EventArgs e) { }
         private void PENALTYAMOUNT_TextChanged(object sender, EventArgs e) { }
         private void TOTAL_TextChanged(object sender, EventArgs e) { }
+
+        private void PAY_Click(object sender, EventArgs e)
+        {
+            if (CUSTOMERS.CurrentRow == null)
+            {
+                MessageBox.Show("Please select a bill first.", "No Bill Selected", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            DataGridViewRow row = CUSTOMERS.CurrentRow;
+
+            PaymentTransaction paymentForm = new PaymentTransaction();
+
+            paymentForm.FillPaymentDetails(
+                row.Cells["CUSTOMER_ID"].Value.ToString(),
+                row.Cells["ACCOUNT_NUMBER"].Value.ToString(),
+                row.Cells["BILL_NUMBER"].Value.ToString(),
+                row.Cells["TOTAL_DUE"].Value.ToString()
+            );
+
+            if (paymentForm.ShowDialog() == DialogResult.OK)
+            {
+                LoadPayment();
+            }
+        }
     }
 }

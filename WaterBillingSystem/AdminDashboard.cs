@@ -89,6 +89,7 @@ namespace WaterBillingSystem
         private void Reports_Click(object sender, EventArgs e)
         {
             SetActiveButton(Reports);
+            LoadControl(new Reports());
         }
 
         private void RATES_Click(object sender, EventArgs e)
