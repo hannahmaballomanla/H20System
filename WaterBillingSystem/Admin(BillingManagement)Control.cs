@@ -18,7 +18,7 @@ namespace WaterBillingSystem
             CUSTOMERS.Dock = DockStyle.Fill;
             CUSTOMERS.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             CUSTOMERS.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            CUSTOMERS.MultiSelect = false;
+            CUSTOMERS.MultiSelect = true;
             CUSTOMERS.ReadOnly = true;
             CUSTOMERS.SelectionChanged += CUSTOMERS_SelectionChanged;
 
@@ -188,98 +188,124 @@ namespace WaterBillingSystem
 
         private void SENDTOCASHIER_Click(object sender, EventArgs e)
         {
-            if (selectedBillId == 0)
+            if (CUSTOMERS.SelectedRows.Count == 0)
             {
-                MessageBox.Show("Please select a bill first.", "No Bill Selected", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Please select one or more bills first.", "No Bill Selected", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            string billNumber = "BI" + selectedBillId.ToString("D5");
+            int sentCount = 0;
+            int skippedCount = 0;
 
             using (SqlConnection con = new SqlConnection(connectionString))
             {
                 con.Open();
 
-                string checkQuery = "SELECT COUNT(*) FROM dbo.CASHIER_BILLING_MANAGEMENT WHERE BILL_ID = @BillId";
-
-                using (SqlCommand checkCmd = new SqlCommand(checkQuery, con))
+                foreach (DataGridViewRow row in CUSTOMERS.SelectedRows)
                 {
-                    checkCmd.Parameters.AddWithValue("@BillId", selectedBillId);
+                    if (row.Cells["BILL_ID"].Value == null)
+                        continue;
 
-                    int count = Convert.ToInt32(checkCmd.ExecuteScalar());
+                    int billId = Convert.ToInt32(row.Cells["BILL_ID"].Value);
+                    string billNumber = "BI" + billId.ToString("D5");
 
-                    if (count > 0)
+                    string billStatus = row.Cells["BILL_STATUS"].Value.ToString();
+
+                    if (billStatus != "Generated")
                     {
-                        MessageBox.Show("This bill was already sent to the cashier.", "Already Sent", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        return;
+                        skippedCount++;
+                        continue;
                     }
-                }
 
-                string query = @"
-                    INSERT INTO dbo.CASHIER_BILLING_MANAGEMENT
-                    (
-                        BILL_ID,
-                        BILL_NUMBER,
-                        CUSTOMER_ID,
-                        ACCOUNT_NUMBER,
-                        BILLING_MONTH,
-                        CONSUMPTION,
-                        RATE_PER_CUBIC_METER,
-                        TOTAL_AMOUNT,
-                        PENALTY_AMOUNT,
-                        DUE_DATE,
-                        BILL_STATUS,
-                        DATE_GENERATED
-                    )
-                    SELECT
-                        BILL_ID,
-                        @BillNumber,
-                        CUSTOMER_ID,
-                        ACCOUNT_NUMBER,
-                        BILLING_MONTH,
-                        CONSUMPTION,
-                        RATE_PER_CUBIC_METER,
-                        TOTAL_AMOUNT,
-                        PENALTY_AMOUNT,
-                        DUE_DATE,
-                        'Pending Payment',
-                        DATE_GENERATED
-                    FROM dbo.BILLING_MANAGEMENT
+                    string checkQuery = "SELECT COUNT(*) FROM dbo.CASHIER_BILLING_MANAGEMENT WHERE BILL_ID = @BillId";
+
+                    using (SqlCommand checkCmd = new SqlCommand(checkQuery, con))
+                    {
+                        checkCmd.Parameters.AddWithValue("@BillId", billId);
+
+                        int count = Convert.ToInt32(checkCmd.ExecuteScalar());
+
+                        if (count > 0)
+                        {
+                            skippedCount++;
+                            continue;
+                        }
+                    }
+
+                    string insertQuery = @"
+                INSERT INTO dbo.CASHIER_BILLING_MANAGEMENT
+                (
+                    BILL_ID,
+                    BILL_NUMBER,
+                    CUSTOMER_ID,
+                    ACCOUNT_NUMBER,
+                    BILLING_MONTH,
+                    CONSUMPTION,
+                    RATE_PER_CUBIC_METER,
+                    TOTAL_AMOUNT,
+                    PENALTY_AMOUNT,
+                    DUE_DATE,
+                    BILL_STATUS,
+                    DATE_GENERATED
+                )
+                SELECT
+                    BILL_ID,
+                    @BillNumber,
+                    CUSTOMER_ID,
+                    ACCOUNT_NUMBER,
+                    BILLING_MONTH,
+                    CONSUMPTION,
+                    RATE_PER_CUBIC_METER,
+                    TOTAL_AMOUNT,
+                    PENALTY_AMOUNT,
+                    DUE_DATE,
+                    'Pending Payment',
+                    DATE_GENERATED
+                FROM dbo.BILLING_MANAGEMENT
+                WHERE BILL_ID = @BillId";
+
+                    using (SqlCommand cmd = new SqlCommand(insertQuery, con))
+                    {
+                        cmd.Parameters.AddWithValue("@BillNumber", billNumber);
+                        cmd.Parameters.AddWithValue("@BillId", billId);
+                        cmd.ExecuteNonQuery();
+                    }
+
+                    string deleteBilling = @"
+                    DELETE FROM dbo.BILLING_MANAGEMENT
                     WHERE BILL_ID = @BillId";
 
-                using (SqlCommand cmd = new SqlCommand(query, con))
-                {
-                    cmd.Parameters.AddWithValue("@BillNumber", billNumber);
-                    cmd.Parameters.AddWithValue("@BillId", selectedBillId);
-                    cmd.ExecuteNonQuery();
-                }
+                    using (SqlCommand cmd = new SqlCommand(deleteBilling, con))
+                    {
+                        cmd.Parameters.AddWithValue("@BillId", billId);
+                        cmd.ExecuteNonQuery();
+                    }
 
-                string updateStatus = @"
-                    UPDATE dbo.BILLING_MANAGEMENT 
-                    SET BILL_STATUS = 'Sent to Cashier' 
-                    WHERE BILL_ID = @BillId";
-
-                using (SqlCommand cmd = new SqlCommand(updateStatus, con))
-                {
-                    cmd.Parameters.AddWithValue("@BillId", selectedBillId);
-                    cmd.ExecuteNonQuery();
+                    sentCount++;
                 }
             }
 
-            MessageBox.Show("Bill sent to cashier successfully.", "Sent", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(
+                sentCount + " bill(s) sent to cashier successfully.\n" +
+                skippedCount + " bill(s) were skipped because they were not generated yet or were already sent.",
+                "Send Complete",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information
+            );
+
             LoadBilling();
         }
 
         private void CANCEL_Click(object sender, EventArgs e)
         {
-            if (selectedBillId == 0)
+            if (CUSTOMERS.SelectedRows.Count == 0)
             {
-                MessageBox.Show("Please select a bill first.", "No Bill Selected", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Please select one or more bills first.", "No Bill Selected", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             DialogResult confirm = MessageBox.Show(
-                "Are you sure you want to cancel and delete this bill?",
+                "Are you sure you want to cancel and delete the selected bill(s)?",
                 "Confirm Cancel",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question
@@ -290,28 +316,39 @@ namespace WaterBillingSystem
                 return;
             }
 
+            int deletedCount = 0;
+
             using (SqlConnection con = new SqlConnection(connectionString))
             {
                 con.Open();
 
-                string deleteCashierQuery = "DELETE FROM dbo.CASHIER_BILLING_MANAGEMENT WHERE BILL_ID = @BillId";
-
-                using (SqlCommand cmd = new SqlCommand(deleteCashierQuery, con))
+                foreach (DataGridViewRow row in CUSTOMERS.SelectedRows)
                 {
-                    cmd.Parameters.AddWithValue("@BillId", selectedBillId);
-                    cmd.ExecuteNonQuery();
-                }
+                    if (row.Cells["BILL_ID"].Value == null)
+                        continue;
 
-                string deleteBillingQuery = "DELETE FROM dbo.BILLING_MANAGEMENT WHERE BILL_ID = @BillId";
+                    int billId = Convert.ToInt32(row.Cells["BILL_ID"].Value);
 
-                using (SqlCommand cmd = new SqlCommand(deleteBillingQuery, con))
-                {
-                    cmd.Parameters.AddWithValue("@BillId", selectedBillId);
-                    cmd.ExecuteNonQuery();
+                    string deleteCashierQuery = "DELETE FROM dbo.CASHIER_BILLING_MANAGEMENT WHERE BILL_ID = @BillId";
+
+                    using (SqlCommand cmd = new SqlCommand(deleteCashierQuery, con))
+                    {
+                        cmd.Parameters.AddWithValue("@BillId", billId);
+                        cmd.ExecuteNonQuery();
+                    }
+
+                    string deleteBillingQuery = "DELETE FROM dbo.BILLING_MANAGEMENT WHERE BILL_ID = @BillId";
+
+                    using (SqlCommand cmd = new SqlCommand(deleteBillingQuery, con))
+                    {
+                        cmd.Parameters.AddWithValue("@BillId", billId);
+                        deletedCount += cmd.ExecuteNonQuery();
+                    }
                 }
             }
 
-            MessageBox.Show("Bill cancelled and deleted successfully.", "Deleted", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(deletedCount + " bill(s) cancelled and deleted successfully.", "Deleted", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
             ClearFields();
             LoadBilling();
         }

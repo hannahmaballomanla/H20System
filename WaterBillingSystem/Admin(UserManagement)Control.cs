@@ -95,6 +95,12 @@ namespace WaterBillingSystem
 
         private void EDITSAVE_Click(object sender, EventArgs e)
         {
+            if (USER_ID.Text.Trim() == "0")
+            {
+                MessageBox.Show("Default admin account cannot be edited.", "Edit Blocked", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             if (string.IsNullOrWhiteSpace(USER_ID.Text))
             {
                 MessageBox.Show("Please select a user account to edit.", "No User Selected", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -273,7 +279,7 @@ namespace WaterBillingSystem
         {
             number = number.Trim();
 
-            if (number.Length != 11)
+            if (number.Length != 11 || !number.StartsWith("09"))
                 return false;
 
             foreach (char c in number)
@@ -321,6 +327,22 @@ namespace WaterBillingSystem
                 !IsValidSecurityCode(SECURITY_CODE.Text))
             {
                 MessageBox.Show("User creation error: Invalid input.", "Invalid Input!", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            if (UserAlreadyExists(
+                FIRSTNAME.Text,
+                LASTNAME.Text,
+                PHONENUMBER.Text,
+                EMAILADDRESS.Text,
+                USERNAME.Text))
+            {
+                MessageBox.Show(
+                    "This user already exists or the username is already taken.",
+                    "Duplicate User",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
                 return;
             }
 
@@ -379,6 +401,7 @@ namespace WaterBillingSystem
 
         private void ClearFields()
         {
+            USER_ID.Clear();
             FIRSTNAME.Clear();
             LASTNAME.Clear();
             PHONENUMBER.Clear();
@@ -459,6 +482,37 @@ namespace WaterBillingSystem
                     da.Fill(dt);
 
                     USERS.DataSource = dt;
+                }
+            }
+        }
+
+        private bool UserAlreadyExists(string firstname, string lastname, string phoneNumber, string email, string username)
+        {
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                con.Open();
+
+                string query = @"
+            SELECT COUNT(*)
+            FROM dbo.USER_MANAGEMENT
+            WHERE UPPER(USERNAME) = UPPER(@Username)
+            OR (
+                UPPER(FIRSTNAME) = UPPER(@Firstname)
+                AND UPPER(LASTNAME) = UPPER(@Lastname)
+                AND PHONENUMBER = @PhoneNumber
+                AND UPPER(EMAILADDRESS) = UPPER(@EmailAddress)
+            )";
+
+                using (SqlCommand cmd = new SqlCommand(query, con))
+                {
+                    cmd.Parameters.AddWithValue("@Firstname", firstname.Trim());
+                    cmd.Parameters.AddWithValue("@Lastname", lastname.Trim());
+                    cmd.Parameters.AddWithValue("@PhoneNumber", phoneNumber.Trim());
+                    cmd.Parameters.AddWithValue("@EmailAddress", email.Trim());
+                    cmd.Parameters.AddWithValue("@Username", username.Trim());
+
+                    int count = Convert.ToInt32(cmd.ExecuteScalar());
+                    return count > 0;
                 }
             }
         }

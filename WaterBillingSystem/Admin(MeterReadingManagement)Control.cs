@@ -20,6 +20,7 @@ namespace WaterBillingSystem
         public Admin_MeterReadingManagement_Control()
         {
             InitializeComponent();
+            SetupInputLimits();
             LoadConsumer();
             CUSTOMERS.CellClick += CUSTOMERS_CellClick;
         }
@@ -47,6 +48,37 @@ namespace WaterBillingSystem
             }
         }
 
+        private void SetupInputLimits()
+        {
+            ACCOUNT_NUMBER.MaxLength = 30;
+            FIRST_NAME.MaxLength = 75;
+            LAST_NAME.MaxLength = 75;
+            METER_NUMBER.MaxLength = 50;
+            ACCOUNT_STATUS.MaxLength = 20;
+            CUSTOMER_TYPE.MaxLength = 50;
+            PREVIOUS_READING.MaxLength = 10;
+            CURRENT_READING.MaxLength = 10;
+            CONSUMPTION.MaxLength = 10;
+
+            CURRENT_READING.KeyPress += DecimalOnly_KeyPress;
+        }
+
+        private void DecimalOnly_KeyPress(object sender, KeyPressEventArgs e)
+        {
+            TextBox textBox = sender as TextBox;
+
+            if (char.IsControl(e.KeyChar))
+                return;
+
+            if (char.IsDigit(e.KeyChar))
+                return;
+
+            if (e.KeyChar == '.' && textBox != null && !textBox.Text.Contains("."))
+                return;
+
+            e.Handled = true;
+        }
+
         private void CUSTOMERS_CellClick(object sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex >= 0)
@@ -63,12 +95,9 @@ namespace WaterBillingSystem
                 CURRENT_READING.Clear();
                 CONSUMPTION.Text = row.Cells["CONSUMPTION"].Value.ToString();
 
-                if (ACCOUNT_STATUS.Text == "INACTIVE")
-                {
-                    CURRENT_READING.Enabled = false;
-                    UPDATE.Enabled = false;
-                }
-                else if (ACCOUNT_STATUS.Text == "DISCONNECTED")
+                string status = ACCOUNT_STATUS.Text.Trim().ToUpper();
+
+                if (status == "INACTIVE" || status == "DISCONNECTED")
                 {
                     CURRENT_READING.Enabled = false;
                     UPDATE.Enabled = false;
@@ -102,7 +131,15 @@ namespace WaterBillingSystem
             using (SqlCommand cmd = new SqlCommand(query, con))
             {
                 cmd.Parameters.AddWithValue("@AccountNumber", accountNumber);
-                return Convert.ToInt32(cmd.ExecuteScalar());
+
+                object result = cmd.ExecuteScalar();
+
+                if (result == null || result == DBNull.Value)
+                {
+                    return 0;
+                }
+
+                return Convert.ToInt32(result);
             }
         }
 
@@ -133,21 +170,53 @@ namespace WaterBillingSystem
                 return;
             }
 
-            decimal oldCurrentReading = 0;
+            if (newCurrentReading < 0)
+            {
+                MessageBox.Show("Current reading cannot be negative.", "Invalid Reading", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                CURRENT_READING.Focus();
+                return;
+            }
+
+            if (newCurrentReading > 999999)
+            {
+                MessageBox.Show("Current reading is too large.", "Overflow Prevention", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                CURRENT_READING.Focus();
+                return;
+            }
 
             using (SqlConnection con = new SqlConnection(connectionString))
             {
                 con.Open();
 
+                DateTime dateGenerated = DateTime.Now;
+                string billingMonth = dateGenerated.ToString("MMMM yyyy");
+
+                if (BillAlreadyExists(con, ACCOUNT_NUMBER.Text.Trim(), billingMonth))
+                {
+                    MessageBox.Show("This customer already has a bill for this billing month.", "Duplicate Bill", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                decimal oldCurrentReading = 0;
+
                 string getOldReadingQuery = @"
-                SELECT ISNULL(CURRENT_READING, 0)
-                FROM dbo.CUSTOMER_MANAGEMENT
-                WHERE ACCOUNT_NUMBER = @AccountNumber";
+            SELECT ISNULL(CURRENT_READING, 0)
+            FROM dbo.CUSTOMER_MANAGEMENT
+            WHERE ACCOUNT_NUMBER = @AccountNumber";
 
                 using (SqlCommand cmd = new SqlCommand(getOldReadingQuery, con))
                 {
                     cmd.Parameters.AddWithValue("@AccountNumber", ACCOUNT_NUMBER.Text.Trim());
-                    oldCurrentReading = Convert.ToDecimal(cmd.ExecuteScalar());
+
+                    object result = cmd.ExecuteScalar();
+
+                    if (result == null || result == DBNull.Value)
+                    {
+                        MessageBox.Show("Customer record was not found.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        return;
+                    }
+
+                    oldCurrentReading = Convert.ToDecimal(result);
                 }
 
                 if (newCurrentReading < oldCurrentReading)
@@ -159,56 +228,75 @@ namespace WaterBillingSystem
 
                 decimal consumption = newCurrentReading - oldCurrentReading;
 
+                if (consumption <= 0)
+                {
+                    MessageBox.Show("Consumption must be greater than 0 to generate a bill.", "No Consumption", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                int customerId = GetCustomerId(con, ACCOUNT_NUMBER.Text.Trim());
+
+                if (customerId == 0)
+                {
+                    MessageBox.Show("Customer record was not found.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
+                decimal ratePerCubicMeter = 25.00m;
+                decimal totalAmount = consumption * ratePerCubicMeter;
+                DateTime dueDate = dateGenerated.AddDays(15);
+
                 string updateReadingQuery = @"
-                UPDATE dbo.CUSTOMER_MANAGEMENT
-                SET
-                    PREVIOUS_READING = @OldCurrentReading,
-                    CURRENT_READING = @NewCurrentReading,
-                    CONSUMPTION = @Consumption,
-                    READING_DATE = @ReadingDate
-                WHERE ACCOUNT_NUMBER = @AccountNumber";
+            UPDATE dbo.CUSTOMER_MANAGEMENT
+            SET
+                PREVIOUS_READING = @OldCurrentReading,
+                CURRENT_READING = @NewCurrentReading,
+                CONSUMPTION = @Consumption,
+                READING_DATE = @ReadingDate
+            WHERE ACCOUNT_NUMBER = @AccountNumber";
 
                 using (SqlCommand cmd = new SqlCommand(updateReadingQuery, con))
                 {
                     cmd.Parameters.AddWithValue("@OldCurrentReading", oldCurrentReading);
                     cmd.Parameters.AddWithValue("@NewCurrentReading", newCurrentReading);
                     cmd.Parameters.AddWithValue("@Consumption", consumption);
-                    cmd.Parameters.AddWithValue("@ReadingDate", DateTime.Now);
+                    cmd.Parameters.AddWithValue("@ReadingDate", dateGenerated);
                     cmd.Parameters.AddWithValue("@AccountNumber", ACCOUNT_NUMBER.Text.Trim());
 
                     cmd.ExecuteNonQuery();
                 }
 
-                decimal ratePerCubicMeter = 25.00m;
-                decimal totalAmount = consumption * ratePerCubicMeter;
-                DateTime dateGenerated = DateTime.Now;
-                DateTime dueDate = dateGenerated.AddDays(15);
-                string billingMonth = dateGenerated.ToString("MMMM yyyy");
-
                 int billId = GetNextBillId(con);
-                int customerId = GetCustomerId(con, ACCOUNT_NUMBER.Text.Trim());
 
                 string insertBillQuery = @"
-                INSERT INTO dbo.BILLING_MANAGEMENT
-                (
-                    BILL_ID,
-                    CUSTOMER_ID,
-                    ACCOUNT_NUMBER,
-                    BILLING_MONTH,
-                    CONSUMPTION,
-                    BILL_STATUS,
-                    DATE_GENERATED
-                )
-                VALUES
-                (
-                    @BillId,
-                    @CustomerId,
-                    @AccountNumber,
-                    @BillingMonth,
-                    @Consumption,
-                    @BillStatus,
-                    @DateGenerated
-                )";
+            INSERT INTO dbo.BILLING_MANAGEMENT
+            (
+                BILL_ID,
+                CUSTOMER_ID,
+                ACCOUNT_NUMBER,
+                BILLING_MONTH,
+                CONSUMPTION,
+                RATE_PER_CUBIC_METER,
+                TOTAL_AMOUNT,
+                PENALTY_AMOUNT,
+                DUE_DATE,
+                BILL_STATUS,
+                DATE_GENERATED
+            )
+            VALUES
+            (
+                @BillId,
+                @CustomerId,
+                @AccountNumber,
+                @BillingMonth,
+                @Consumption,
+                @RatePerCubicMeter,
+                @TotalAmount,
+                @PenaltyAmount,
+                @DueDate,
+                @BillStatus,
+                @DateGenerated
+            )";
 
                 using (SqlCommand billCmd = new SqlCommand(insertBillQuery, con))
                 {
@@ -217,6 +305,10 @@ namespace WaterBillingSystem
                     billCmd.Parameters.AddWithValue("@AccountNumber", ACCOUNT_NUMBER.Text.Trim());
                     billCmd.Parameters.AddWithValue("@BillingMonth", billingMonth);
                     billCmd.Parameters.AddWithValue("@Consumption", consumption);
+                    billCmd.Parameters.AddWithValue("@RatePerCubicMeter", ratePerCubicMeter);
+                    billCmd.Parameters.AddWithValue("@TotalAmount", totalAmount);
+                    billCmd.Parameters.AddWithValue("@PenaltyAmount", 0);
+                    billCmd.Parameters.AddWithValue("@DueDate", dueDate);
                     billCmd.Parameters.AddWithValue("@BillStatus", "Unpaid");
                     billCmd.Parameters.AddWithValue("@DateGenerated", dateGenerated);
 
@@ -231,6 +323,24 @@ namespace WaterBillingSystem
 
             LoadConsumer();
             CURRENT_READING.Clear();
+        }
+
+        private bool BillAlreadyExists(SqlConnection con, string accountNumber, string billingMonth)
+        {
+            string query = @"
+        SELECT COUNT(*)
+        FROM dbo.BILLING_MANAGEMENT
+        WHERE ACCOUNT_NUMBER = @AccountNumber
+        AND BILLING_MONTH = @BillingMonth";
+
+            using (SqlCommand cmd = new SqlCommand(query, con))
+            {
+                cmd.Parameters.AddWithValue("@AccountNumber", accountNumber);
+                cmd.Parameters.AddWithValue("@BillingMonth", billingMonth);
+
+                int count = Convert.ToInt32(cmd.ExecuteScalar());
+                return count > 0;
+            }
         }
 
         private void CURRENT_READING_TextChanged(object sender, EventArgs e)

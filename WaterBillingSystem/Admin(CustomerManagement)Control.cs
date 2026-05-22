@@ -126,7 +126,10 @@ namespace WaterBillingSystem
 
         private bool IsValidLetter(string words)
         {
-            foreach (char c in words)
+            if (string.IsNullOrWhiteSpace(words))
+                return false;
+
+            foreach (char c in words.Trim())
             {
                 if (!char.IsLetter(c) && c != ' ')
                 {
@@ -139,9 +142,12 @@ namespace WaterBillingSystem
 
         private bool IsVaidAddress(string words)
         {
-            foreach (char c in words)
+            if (string.IsNullOrWhiteSpace(words))
+                return false;
+
+            foreach (char c in words.Trim())
             {
-                if (!char.IsLetter(c) && c != ' ' && c != ',' && c != '.' && c != '-')
+                if (!char.IsLetterOrDigit(c) && c != ' ' && c != ',' && c != '.' && c != '-' && c != '#')
                 {
                     return false;
                 }
@@ -183,6 +189,22 @@ namespace WaterBillingSystem
                 int customerId = GetNextCustomerId();
                 string accountNumber = GenerateAccountNumber(customerId);
                 string meterNumber = GenerateMeterNumber(customerId);
+
+                if (CustomerAlreadyExists(
+                    FIRSTNAME.Text,
+                    LASTNAME.Text,
+                    PHONENUMBER.Text,
+                    ADDRESS.Text,
+                    CUSTOMERTYPE.Text))
+                {
+                    MessageBox.Show(
+                        "This customer already exists with the exact same information.",
+                        "Duplicate Customer",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
+                    return;
+                }
 
                 using (SqlConnection con = new SqlConnection(connectionString))
                 {
@@ -460,15 +482,25 @@ namespace WaterBillingSystem
             using (SqlConnection con = new SqlConnection(connectionString))
             {
                 string query = @"
-            SELECT * FROM dbo.CUSTOMER_MANAGEMENT
-            WHERE ACCOUNT_NUMBER LIKE @Search
-            OR FIRSTNAME LIKE @Search
-            OR LASTNAME LIKE @Search
-            OR PHONENUMBER LIKE @Search
-            OR ADDRESS LIKE @Search
-            OR METER_NUMBER LIKE @Search
-            OR CUSTOMER_TYPE LIKE @Search
-            OR ACCOUNT_STATUS LIKE @Search";
+                SELECT 
+                    ACCOUNT_NUMBER,
+                    FIRSTNAME,
+                    LASTNAME,
+                    PHONENUMBER,
+                    ADDRESS,
+                    METER_NUMBER,
+                    CUSTOMER_TYPE,
+                    ACCOUNT_STATUS,
+                    DATE_REGISTERED
+                FROM dbo.CUSTOMER_MANAGEMENT
+                WHERE ACCOUNT_NUMBER LIKE @Search
+                OR FIRSTNAME LIKE @Search
+                OR LASTNAME LIKE @Search
+                OR PHONENUMBER LIKE @Search
+                OR ADDRESS LIKE @Search
+                OR METER_NUMBER LIKE @Search
+                OR CUSTOMER_TYPE LIKE @Search
+                OR ACCOUNT_STATUS LIKE @Search";
 
                 using (SqlCommand cmd = new SqlCommand(query, con))
                 {
@@ -479,6 +511,36 @@ namespace WaterBillingSystem
                     da.Fill(dt);
 
                     CUSTOMER.DataSource = dt;
+                }
+            }
+        }
+
+        private bool CustomerAlreadyExists(string firstname, string lastname, string phoneNumber, string address, string customerType)
+        {
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                con.Open();
+
+                string query = @"
+            SELECT COUNT(*)
+            FROM dbo.CUSTOMER_MANAGEMENT
+            WHERE UPPER(FIRSTNAME) = UPPER(@Firstname)
+            AND UPPER(LASTNAME) = UPPER(@Lastname)
+            AND PHONENUMBER = @PhoneNumber
+            AND UPPER(ADDRESS) = UPPER(@Address)
+            AND UPPER(CUSTOMER_TYPE) = UPPER(@CustomerType)";
+
+                using (SqlCommand cmd = new SqlCommand(query, con))
+                {
+                    cmd.Parameters.AddWithValue("@Firstname", firstname.Trim());
+                    cmd.Parameters.AddWithValue("@Lastname", lastname.Trim());
+                    cmd.Parameters.AddWithValue("@PhoneNumber", phoneNumber.Trim());
+                    cmd.Parameters.AddWithValue("@Address", address.Trim());
+                    cmd.Parameters.AddWithValue("@CustomerType", customerType.Trim());
+
+                    int count = Convert.ToInt32(cmd.ExecuteScalar());
+
+                    return count > 0;
                 }
             }
         }
